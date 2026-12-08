@@ -21,6 +21,29 @@ from ytexporter.uploader import QuotaExceededError, ResumableUploader, UploadPau
 logger = logging.getLogger("ytexporter.manager")
 
 
+def _parse_tags(raw: str) -> list[str]:
+    """Split comma-separated tags, sanitize <>, deduplicate, and enforce 500-char limit."""
+    if not raw:
+        return []
+    result: list[str] = []
+    seen: set[str] = set()
+    total_len = 0
+    for part in raw.split(","):
+        tag = part.replace("<", "").replace(">", "").strip()
+        if not tag:
+            continue
+        key = tag.lower()
+        if key in seen:
+            continue
+        added_len = len(tag) + (1 if result else 0)
+        if total_len + added_len > 500:
+            break
+        seen.add(key)
+        result.append(tag)
+        total_len += added_len
+    return result
+
+
 class UploadManager:
     """Runs concurrent resumable uploads and tracks real-time speed/ETA per stream."""
 
@@ -259,10 +282,15 @@ class UploadManager:
 
         try:
             self.db.log_event("info", f"Начата загрузка: {item['filename']}", video_id=vid)
+            raw_desc = (item.get("description") or "").strip() or cfg.default_description
+            description = raw_desc if raw_desc else f"Archived file: {item['filename']}"
+            raw_tags = (item.get("tags") or "").strip() or cfg.default_tags
+            tags_list = _parse_tags(raw_tags)
             youtube_id = uploader.upload(
                 file_path=path,
                 title=item["title"],
-                description=f"Archived file: {item['filename']}",
+                description=description,
+                tags=tags_list,
                 privacy_status=item.get("privacy_status") or cfg.privacy_status,
                 existing_uri=item.get("upload_uri"),
                 cancel_event=cancel,

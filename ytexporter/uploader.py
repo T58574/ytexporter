@@ -112,13 +112,17 @@ class ResumableUploader:
         title: str,
         description: str,
         privacy_status: str,
+        tags: list[str] | None = None,
     ) -> str:
+        snippet: dict[str, object] = {
+            "title": title,
+            "description": description,
+            "categoryId": "22",
+        }
+        if tags:
+            snippet["tags"] = tags
         body = {
-            "snippet": {
-                "title": title,
-                "description": description,
-                "categoryId": "22",
-            },
+            "snippet": snippet,
             "status": {
                 "privacyStatus": privacy_status,
                 "selfDeclaredMadeForKids": False,
@@ -182,6 +186,7 @@ class ResumableUploader:
         file_path: Path,
         title: str,
         description: str = "",
+        tags: list[str] | None = None,
         privacy_status: str = "private",
         existing_uri: str | None = None,
         cancel_event: threading.Event | None = None,
@@ -227,6 +232,7 @@ class ResumableUploader:
                     title=title,
                     description=description,
                     privacy_status=privacy_status,
+                    tags=tags,
                 )
                 if on_session:
                     on_session(upload_uri)
@@ -281,7 +287,13 @@ class ResumableUploader:
                                 offset = queried_offset
                         except SessionExpiredError:
                             upload_uri = self._initiate_session(
-                                client, total_size, mime_type, title, description, privacy_status
+                                client,
+                                total_size,
+                                mime_type,
+                                title,
+                                description,
+                                privacy_status,
+                                tags=tags,
                             )
                             offset = 0
                             if on_session:
@@ -332,7 +344,13 @@ class ResumableUploader:
                     if resp.status_code in (404, 410):
                         # Session expired mid-upload: start fresh.
                         upload_uri = self._initiate_session(
-                            client, total_size, mime_type, title, description, privacy_status
+                            client,
+                            total_size,
+                            mime_type,
+                            title,
+                            description,
+                            privacy_status,
+                            tags=tags,
                         )
                         offset = 0
                         retries = 0

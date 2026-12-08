@@ -76,6 +76,8 @@ class Database:
                         path TEXT NOT NULL UNIQUE,
                         filename TEXT NOT NULL,
                         title TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        tags TEXT NOT NULL DEFAULT '',
                         size INTEGER NOT NULL DEFAULT 0,
                         mtime REAL NOT NULL DEFAULT 0,
                         status TEXT NOT NULL DEFAULT 'new',
@@ -108,6 +110,19 @@ class Database:
                     );
                     """
                 )
+                # Lightweight schema migration for existing DBs.
+                cols = {
+                    row["name"]
+                    for row in conn.execute("PRAGMA table_info(videos)").fetchall()
+                }
+                if "description" not in cols:
+                    conn.execute(
+                        "ALTER TABLE videos ADD COLUMN description TEXT NOT NULL DEFAULT ''"
+                    )
+                if "tags" not in cols:
+                    conn.execute(
+                        "ALTER TABLE videos ADD COLUMN tags TEXT NOT NULL DEFAULT ''"
+                    )
                 conn.commit()
             finally:
                 conn.close()
@@ -439,19 +454,43 @@ class Database:
             finally:
                 conn.close()
 
-    def update_title(self, video_id: int, title: str) -> bool:
+    def update_metadata(
+        self,
+        video_id: int,
+        title: str | None = None,
+        description: str | None = None,
+        tags: str | None = None,
+    ) -> dict[str, Any] | None:
         now = utc_now_iso()
         with self._lock:
             conn = _connect(self.db_path)
             try:
-                cur = conn.execute(
-                    "UPDATE videos SET title = ?, updated_at = ? WHERE id = ?",
-                    (title, now, video_id),
+                row = conn.execute(
+                    "SELECT * FROM videos WHERE id = ?", (video_id,)
+                ).fetchone()
+                if not row:
+                    return None
+                new_title = title if title is not None else row["title"]
+                new_desc = description if description is not None else row["description"]
+                new_tags = tags if tags is not None else row["tags"]
+                conn.execute(
+                    """
+                    UPDATE videos
+                    SET title = ?, description = ?, tags = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (new_title, new_desc, new_tags, now, video_id),
                 )
                 conn.commit()
-                return cur.rowcount > 0
+                updated = conn.execute(
+                    "SELECT * FROM videos WHERE id = ?", (video_id,)
+                ).fetchone()
+                return dict(updated) if updated else None
             finally:
                 conn.close()
+
+    def update_title(self, video_id: int, title: str) -> bool:
+        return self.update_metadata(video_id, title=title) is not None
 
     def mark_local_deleted(self, video_id: int) -> None:
         now = utc_now_iso()

@@ -58,6 +58,17 @@
       chunk32: "32 MB (recommended for 1–5h videos)",
       chunk64: "64 MB (maximum throughput on fast links)",
       chunkHint: "Upload session and byte offset are saved after each chunk so restarts never lose progress.",
+      defaultDescLabel: "Default description",
+      defaultDescPlaceholder: "Used when a video has no custom description",
+      defaultTagsLabel: "Default tags",
+      tagsPlaceholder: "archive, gameplay, uncut (comma-separated)",
+      tagsHint: "Comma-separated tags (up to 500 characters total).",
+      metaModalTitle: "Video metadata",
+      videoTitleLabel: "Title",
+      videoDescLabel: "Description",
+      videoDescPlaceholder: "Leave empty to use default description",
+      editMeta: "Edit",
+      toastMetaSaved: "Metadata saved",
       signOut: "Sign out",
       cancel: "Cancel",
       save: "Save",
@@ -162,6 +173,17 @@
       chunk32: "32 МБ (рекомендуется для 1–5 ч видео)",
       chunk64: "64 МБ (максимальный поток на быстром канале)",
       chunkHint: "Прогресс и сессия докачки сохраняются после каждого чанка — перезапуск ПК не сбросит загрузку.",
+      defaultDescLabel: "Описание по умолчанию",
+      defaultDescPlaceholder: "Используется, если у видео не задано своё описание",
+      defaultTagsLabel: "Теги по умолчанию",
+      tagsPlaceholder: "архив, геймплей, запись (через запятую)",
+      tagsHint: "Теги через запятую (до 500 символов суммарно).",
+      metaModalTitle: "Метаданные видео",
+      videoTitleLabel: "Заголовок",
+      videoDescLabel: "Описание",
+      videoDescPlaceholder: "Оставь пустым, чтобы взять описание по умолчанию",
+      editMeta: "Инфо",
+      toastMetaSaved: "Метаданные сохранены",
       signOut: "Выйти из Google",
       cancel: "Отмена",
       save: "Сохранить",
@@ -219,6 +241,7 @@
     filter: "all",
     search: "",
     pendingDeleteId: null,
+    editingMetaId: null,
   };
 
   const els = {
@@ -256,8 +279,15 @@
     langModal: document.getElementById("langModal"),
     privacySelect: document.getElementById("privacySelect"),
     chunkSelect: document.getElementById("chunkSelect"),
+    defaultDescInput: document.getElementById("defaultDescInput"),
+    defaultTagsInput: document.getElementById("defaultTagsInput"),
     saveSettingsBtn: document.getElementById("saveSettingsBtn"),
     logoutBtn: document.getElementById("logoutBtn"),
+    metaModal: document.getElementById("metaModal"),
+    metaTitleInput: document.getElementById("metaTitleInput"),
+    metaDescInput: document.getElementById("metaDescInput"),
+    metaTagsInput: document.getElementById("metaTagsInput"),
+    saveMetaBtn: document.getElementById("saveMetaBtn"),
     deleteModal: document.getElementById("deleteModal"),
     deleteFilename: document.getElementById("deleteFilename"),
     deletePath: document.getElementById("deletePath"),
@@ -646,7 +676,10 @@
       return `<span class="deleted-tag">${escapeHtml(t("fileMissing"))}</span>`;
     }
     const label = v.bytes_uploaded > 0 ? t("resume") : t("addToQueue");
-    return `<button class="btn btn-secondary btn-xs" data-queue-id="${v.id}" type="button">${escapeHtml(label)}</button>`;
+    return `
+      <button class="btn btn-ghost btn-xs" data-edit-id="${v.id}" type="button">${escapeHtml(t("editMeta"))}</button>
+      <button class="btn btn-secondary btn-xs" data-queue-id="${v.id}" type="button">${escapeHtml(label)}</button>
+    `;
   }
 
   function renderVideoList() {
@@ -671,6 +704,9 @@
         const subParts = [formatDate(v.mtime)];
         if (v.rel_path && v.rel_path !== v.filename) {
           subParts.push(v.rel_path);
+        }
+        if (v.tags) {
+          subParts.push(`#${v.tags.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4).join(" #")}`);
         }
         return `
           <div class="video-row${checked ? " is-selected" : ""}">
@@ -765,9 +801,20 @@
     els.deleteModal.classList.remove("hidden");
   }
 
+  function openMetaModal(videoId) {
+    const v = state.videos.find((item) => item.id === videoId);
+    if (!v) return;
+    state.editingMetaId = videoId;
+    els.metaTitleInput.value = v.title || "";
+    els.metaDescInput.value = v.description || "";
+    els.metaTagsInput.value = v.tags || "";
+    els.metaModal.classList.remove("hidden");
+  }
+
   function closeModal(id) {
     document.getElementById(id)?.classList.add("hidden");
     if (id === "deleteModal") state.pendingDeleteId = null;
+    if (id === "metaModal") state.editingMetaId = null;
   }
 
   // Event bindings
@@ -841,6 +888,8 @@
     const cfg = state.snapshot?.config || {};
     els.privacySelect.value = cfg.privacy_status || "private";
     els.chunkSelect.value = String(cfg.chunk_size_mb || 32);
+    els.defaultDescInput.value = cfg.default_description || "";
+    els.defaultTagsInput.value = cfg.default_tags || "";
     els.settingsModal.classList.remove("hidden");
   });
 
@@ -851,12 +900,37 @@
         body: JSON.stringify({
           privacy_status: els.privacySelect.value,
           chunk_size_mb: Number(els.chunkSelect.value),
+          default_description: els.defaultDescInput.value,
+          default_tags: els.defaultTagsInput.value,
         }),
       });
       closeModal("settingsModal");
       toast(t("toastSaved"));
     } catch (err) {
       toast(err.message, true);
+    }
+  });
+
+  els.saveMetaBtn.addEventListener("click", async () => {
+    const id = state.editingMetaId;
+    if (!id) return;
+    els.saveMetaBtn.disabled = true;
+    try {
+      await api(`/api/videos/${id}/metadata`, {
+        method: "POST",
+        body: JSON.stringify({
+          title: els.metaTitleInput.value,
+          description: els.metaDescInput.value,
+          tags: els.metaTagsInput.value,
+        }),
+      });
+      closeModal("metaModal");
+      toast(t("toastMetaSaved"));
+      await refreshVideos();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      els.saveMetaBtn.disabled = false;
     }
   });
 
@@ -935,6 +1009,11 @@
       } catch (err) {
         toast(err.message, true);
       }
+      return;
+    }
+    const editBtn = e.target.closest("[data-edit-id]");
+    if (editBtn) {
+      openMetaModal(Number(editBtn.dataset.editId));
       return;
     }
     const delBtn = e.target.closest("[data-delete-id]");

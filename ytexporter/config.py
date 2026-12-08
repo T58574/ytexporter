@@ -42,6 +42,8 @@ class AppConfig:
     max_concurrent: int = 2
     chunk_size_mb: int = 32
     privacy_status: str = "private"
+    default_description: str = ""
+    default_tags: str = ""
     recursive_scan: bool = True
     language: str = ""
     host: str = "127.0.0.1"
@@ -62,6 +64,8 @@ class AppConfig:
             max_concurrent=concurrent,
             chunk_size_mb=chunk_mb,
             privacy_status=privacy,
+            default_description=str(self.default_description or "").strip()[:5000],
+            default_tags=str(self.default_tags or "").strip()[:500],
             recursive_scan=bool(self.recursive_scan),
             language=lang,
             host=str(self.host or "127.0.0.1").strip() or "127.0.0.1",

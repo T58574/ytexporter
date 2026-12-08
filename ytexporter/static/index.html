@@ -208,12 +208,53 @@
           </select>
           <p class="field-hint" data-i18n="chunkHint">Upload session and byte offset are saved after each chunk so restarts never lose progress.</p>
         </div>
+        <div class="field">
+          <label for="defaultDescInput" data-i18n="defaultDescLabel">Default description</label>
+          <textarea id="defaultDescInput" class="input textarea" rows="3" data-i18n-placeholder="defaultDescPlaceholder" placeholder="Used when a video has no custom description"></textarea>
+        </div>
+        <div class="field">
+          <label for="defaultTagsInput" data-i18n="defaultTagsLabel">Default tags</label>
+          <input id="defaultTagsInput" class="input" type="text" data-i18n-placeholder="tagsPlaceholder" placeholder="archive, gameplay, uncut (comma-separated)" />
+        </div>
       </div>
       <div class="modal-foot">
         <button id="logoutBtn" class="btn btn-ghost btn-sm hidden" type="button" data-i18n="signOut">Sign out</button>
         <div class="modal-foot-right">
           <button class="btn btn-secondary" data-close-modal="settingsModal" type="button" data-i18n="cancel">Cancel</button>
           <button id="saveSettingsBtn" class="btn btn-primary" type="button" data-i18n="save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Video Metadata Modal -->
+  <div id="metaModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="metaTitle">
+    <div class="modal-backdrop" data-close-modal="metaModal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="metaTitle" data-i18n="metaModalTitle">Video metadata</h3>
+        <button class="icon-close" data-close-modal="metaModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="metaTitleInput" data-i18n="videoTitleLabel">Title</label>
+          <input id="metaTitleInput" class="input" type="text" maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="metaDescInput" data-i18n="videoDescLabel">Description</label>
+          <textarea id="metaDescInput" class="input textarea" rows="4" data-i18n-placeholder="videoDescPlaceholder" placeholder="Leave empty to use default description"></textarea>
+        </div>
+        <div class="field">
+          <label for="metaTagsInput" data-i18n="videoTagsLabel">Tags</label>
+          <input id="metaTagsInput" class="input" type="text" data-i18n-placeholder="tagsPlaceholder" placeholder="archive, gameplay, uncut (comma-separated)" />
+          <p class="field-hint" data-i18n="tagsHint">Comma-separated tags (up to 500 characters total).</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div></div>
+        <div class="modal-foot-right">
+          <button class="btn btn-secondary" data-close-modal="metaModal" type="button" data-i18n="cancel">Cancel</button>
+          <button id="saveMetaBtn" class="btn btn-primary" type="button" data-i18n="save">Save</button>
         </div>
       </div>
     </div>

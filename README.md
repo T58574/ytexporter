@@ -2,11 +2,14 @@
 
 Local web dashboard for archiving large videos (30 minutes to 5+ hours, tens of gigabytes) to YouTube using the official Resumable Upload protocol.
 
+![YTExporter Dashboard](docs/screenshot.png)
+
 ## Features
 
 - **Folder scan & local SQLite catalog**: pick any folder, instantly see which files are already archived on YouTube, which are new, and which are still being recorded.
 - **Full-speed multi-stream uploads**: direct `httpx` implementation of Google Resumable Upload with 1–4 concurrent streams, configurable 16 / 32 / 64 MB chunks, and no artificial speed caps.
 - **True resume across restarts**: upload session URIs and byte offsets are persisted in SQLite after every chunk, so pausing or rebooting your PC resumes right where it left off.
+- **Per-video metadata & defaults**: customize **title**, **description**, and **tags** per video or set default description and tags in Settings.
 - **Verify before deleting**: uploaded videos get one-click **Preview** (`youtu.be`) and **Studio** links plus a safe **Delete from PC** action with confirmation and freed-space tracking.
 - **Pacific Time quota awareness**: tracks the default YouTube Data API v3 limit (10,000 units/day = 6 uploads/day, reset at midnight `America/Los_Angeles`) and auto-pauses the queue on `quotaExceeded` until reset.
 - **Bilingual UI (EN / RU)**: language picker on first launch and instant switching in the top bar.

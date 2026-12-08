@@ -68,7 +68,21 @@ def test_full_scan_upload_and_safe_delete_flow(tmp_path):
             vid_id = vids[0]["id"]
             assert vids[0]["status"] == "new"
 
-            # 2. Deleting before upload must be rejected!
+            # 2. Update metadata (title, description, tags)
+            m = client.post(
+                f"/api/videos/{vid_id}/metadata",
+                json={
+                    "title": "Session 01 Highlight",
+                    "description": "Recorded in 4K60",
+                    "tags": "archive, gameplay, uncut",
+                },
+            )
+            assert m.status_code == 200
+            assert m.json()["title"] == "Session 01 Highlight"
+            assert m.json()["description"] == "Recorded in 4K60"
+            assert m.json()["tags"] == "archive, gameplay, uncut"
+
+            # 3. Deleting before upload must be rejected!
             del_early = client.post(f"/api/videos/{vid_id}/delete-local")
             assert del_early.status_code == 400
             assert clip.exists()

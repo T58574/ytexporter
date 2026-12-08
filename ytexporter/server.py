@@ -39,12 +39,20 @@ class ConfigUpdateRequest(BaseModel):
     max_concurrent: int | None = None
     chunk_size_mb: int | None = None
     privacy_status: str | None = None
+    default_description: str | None = None
+    default_tags: str | None = None
     recursive_scan: bool | None = None
     language: str | None = None
 
 
 class TitleUpdateRequest(BaseModel):
     title: str
+
+
+class MetadataUpdateRequest(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    tags: str | None = None
 
 
 def _pick_folder_native(initial_dir: str = "") -> str:
@@ -104,6 +112,8 @@ def create_app(
                 "max_concurrent": cfg.max_concurrent,
                 "chunk_size_mb": cfg.chunk_size_mb,
                 "privacy_status": cfg.privacy_status,
+                "default_description": cfg.default_description,
+                "default_tags": cfg.default_tags,
                 "recursive_scan": cfg.recursive_scan,
                 "language": cfg.language,
             },
@@ -182,6 +192,8 @@ def create_app(
             max_concurrent=req.max_concurrent,
             chunk_size_mb=req.chunk_size_mb,
             privacy_status=req.privacy_status,
+            default_description=req.default_description,
+            default_tags=req.default_tags,
             recursive_scan=req.recursive_scan,
             language=req.language,
         )
@@ -191,6 +203,8 @@ def create_app(
             "max_concurrent": updated.max_concurrent,
             "chunk_size_mb": updated.chunk_size_mb,
             "privacy_status": updated.privacy_status,
+            "default_description": updated.default_description,
+            "default_tags": updated.default_tags,
             "recursive_scan": updated.recursive_scan,
             "language": updated.language,
         }
@@ -237,6 +251,31 @@ def create_app(
         if not ok:
             raise HTTPException(status_code=404, detail="Видео не найдено.")
         return {"id": video_id, "title": cleaned}
+
+    @app.post("/api/videos/{video_id}/metadata")
+    async def post_update_metadata(
+        video_id: int, req: MetadataUpdateRequest
+    ) -> dict[str, Any]:
+        cleaned_title = sanitize_title(req.title) if req.title is not None else None
+        cleaned_desc = (
+            req.description.replace("<", "").replace(">", "").strip()[:5000]
+            if req.description is not None
+            else None
+        )
+        cleaned_tags = (
+            req.tags.replace("<", "").replace(">", "").strip()[:500]
+            if req.tags is not None
+            else None
+        )
+        updated = app_db.update_metadata(
+            video_id,
+            title=cleaned_title,
+            description=cleaned_desc,
+            tags=cleaned_tags,
+        )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Видео не найдено.")
+        return updated
 
     @app.post("/api/videos/{video_id}/delete-local")
     async def post_delete_local(video_id: int) -> dict[str, Any]:
