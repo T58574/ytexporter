@@ -1,43 +1,70 @@
 # YTExporter
 
-Локальный веб-дашборд для выгрузки больших видео (от 30 минут до 5+ часов) на YouTube как личный архив.
+Local web dashboard for archiving large videos (30 minutes to 5+ hours, tens of gigabytes) to YouTube using the official Resumable Upload protocol.
 
-## Возможности
+## Features
 
-- **Выбор папки и сверка с локальной БД (SQLite)**: сразу видно, какие ролики уже загружены на YouTube, какие новые, а какие ещё записываются.
-- **Прямой Google Resumable Upload на полной скорости**: многопоточная загрузка (1–4 потока), чанки по 16 / 32 / 64 МБ, без искусственных лимитов скорости.
-- **Настоящая докачка после паузы или перезагрузки ПК**: URL сессии и загруженные байты сохраняются в SQLite; при возобновлении загрузка продолжается с того же места.
-- **Предпросмотр и безопасное удаление с ПК**: после загрузки у ролика появляются ссылки на YouTube и YouTube Studio, а также кнопка «Удалить с ПК» с подтверждением и подсчётом освобождённого места.
-- **Умный учёт дневной квоты YouTube API**: стандартная квота Google — 10 000 единиц/сутки (6 загрузок по 1 600 единиц), сброс в полночь по Pacific Time (`America/Los_Angeles`). При исчерпании квоты очередь автоматически встаёт на паузу до сброса.
+- **Folder scan & local SQLite catalog**: pick any folder, instantly see which files are already archived on YouTube, which are new, and which are still being recorded.
+- **Full-speed multi-stream uploads**: direct `httpx` implementation of Google Resumable Upload with 1–4 concurrent streams, configurable 16 / 32 / 64 MB chunks, and no artificial speed caps.
+- **True resume across restarts**: upload session URIs and byte offsets are persisted in SQLite after every chunk, so pausing or rebooting your PC resumes right where it left off.
+- **Verify before deleting**: uploaded videos get one-click **Preview** (`youtu.be`) and **Studio** links plus a safe **Delete from PC** action with confirmation and freed-space tracking.
+- **Pacific Time quota awareness**: tracks the default YouTube Data API v3 limit (10,000 units/day = 6 uploads/day, reset at midnight `America/Los_Angeles`) and auto-pauses the queue on `quotaExceeded` until reset.
+- **Bilingual UI (EN / RU)**: language picker on first launch and instant switching in the top bar.
 
-## Первая настройка (один раз)
+## Requirements
 
-1. Открой [Google Cloud Console](https://console.cloud.google.com/) и создай проект.
-2. Включи **YouTube Data API v3** (*APIs & Services → Library*).
-3. Настрой **OAuth consent screen**:
-   - Выбери *External*, заполни название и почту.
-   - В *Scopes* добавь `youtube.upload` и `youtube.readonly`.
-   - **Важно**: переведи статус приложения в **In production** (*Publishing status → Publish app*). Для личного архива аудит Google проходить не нужно (при первом входе просто нажми *Advanced → Continue*), зато токен не будет сбрасываться каждые 7 дней, как в режиме *Testing*.
-4. Создай OAuth-клиент (*Credentials → Create Credentials → OAuth client ID → Desktop app*), скачай JSON, переименуй в `client_secrets.json` и положи в корень этой папки.
-5. Для загрузки видео длиннее 15 минут (до 12 часов / 256 ГБ) подтверди сам YouTube-канал по номеру телефона на [youtube.com/verify](https://www.youtube.com/verify).
+- Python 3.11+
+- Your own Google Cloud OAuth Desktop client (`client_secrets.json`) — each user must create their own so they get their own daily YouTube API quota.
 
-## Запуск на Windows
+## One-time Google Cloud Setup
 
-Просто дважды кликни по `запуск.bat`:
-- при первом запуске он сам создаст `.venv` и установит зависимости;
-- запустит локальный сервер на `http://127.0.0.1:8765` и откроет дашборд в браузере.
+Every user runs YTExporter with their own Google Cloud project (never share your `client_secrets.json`):
 
-## Запуск из терминала (Linux / macOS / Windows)
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a new project (e.g., `YTExporter`).
+2. Enable **YouTube Data API v3**:
+   - Go to **APIs & Services → Library**, search for **YouTube Data API v3**, and click **Enable**.
+3. Configure the **OAuth consent screen**:
+   - Go to **APIs & Services → OAuth consent screen** (or **Google Auth Platform → Branding / Audience**).
+   - Choose **External**, enter an app name and your email.
+   - Under **Data Access / Scopes**, add:
+     - `https://www.googleapis.com/auth/youtube.upload`
+     - `https://www.googleapis.com/auth/youtube.readonly`
+   - **Important**: set the publishing status to **In production** (*Publish app*). You do **not** need Google verification for personal archiving (on first sign-in, click *Advanced → Go to YTExporter (unsafe)*). Staying in *Testing* mode causes Google to expire refresh tokens every 7 days.
+4. Create an OAuth Desktop client:
+   - Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
+   - Application type: **Desktop app**.
+   - Download the JSON file, rename it to `client_secrets.json`, and place it in the project root next to `run.py` (see `client_secrets_template.json` for reference).
+5. Verify your YouTube channel for long videos:
+   - To upload videos longer than 15 minutes (up to **12 hours or 256 GB**), verify your YouTube account by phone at [youtube.com/verify](https://www.youtube.com/verify).
+
+## Quick Start
+
+### Windows
+
+Double-click **`start.bat`**:
+- On the first run, it automatically creates `.venv` and installs dependencies.
+- Starts the local dashboard at `http://127.0.0.1:8765` and opens your browser.
+
+### Linux / macOS / Terminal
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python run.py
 ```
 
-Для запуска без автооткрытия браузера: `python run.py --no-browser`.
+Run without opening a browser automatically:
 
-## Тесты
+```bash
+.venv/bin/python run.py --no-browser
+```
+
+## Notes on YouTube API Limits
+
+- **Daily quota**: default YouTube Data API v3 projects receive **10,000 units/day**. Each `videos.insert` upload costs **1,600 units**, which allows **6 uploads per day** per Google Cloud project. Quota resets at midnight Pacific Time.
+- **Video visibility**: videos uploaded via an unverified API project are automatically locked as **Private** by YouTube, which is ideal for a personal archive.
+
+## Tests
 
 ```bash
 .venv/bin/pytest -v

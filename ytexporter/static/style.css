@@ -220,6 +220,67 @@ body {
   color: #09090b;
 }
 
+.lang-switch {
+  padding: 3px 4px;
+}
+
+.seg-lang {
+  width: 30px;
+}
+
+.lang-modal-card {
+  max-width: 440px;
+}
+
+.lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lang-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-mid);
+  background: linear-gradient(180deg, var(--surface-elevated-top) 0%, var(--surface-elevated-bottom) 100%);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+}
+
+.lang-option:hover {
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, #27272f 0%, #1c1c22 100%);
+}
+
+.lang-option:active {
+  transform: scale(0.985);
+}
+
+.lang-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.lang-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lang-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 /* Panels */
 .panel {
   border-radius: var(--radius-lg);

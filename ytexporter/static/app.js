@@ -1,5 +1,218 @@
 (() => {
+  const I18N = {
+    en: {
+      authChecking: "Checking account…",
+      authConnected: "YouTube connected",
+      authSignedOut: "Not signed in",
+      signInGoogle: "Sign in with Google",
+      openingBrowser: "Opening browser…",
+      speedLabel: "Speed",
+      speedTooltip: "Combined upload speed across active streams",
+      quotaLabel: "Quota",
+      quotaTooltip: "Default YouTube Data API v3 quota: 6 uploads/day, resets at midnight Pacific Time",
+      streamsLabel: "Streams",
+      settings: "Settings",
+      secretsMissingTitle: "client_secrets.json not found",
+      secretsMissingDesc: "Place your OAuth Desktop client JSON from Google Cloud Console in the project root (see README.md), then reload the page.",
+      quotaExhaustedTitle: "Daily YouTube API quota reached",
+      quotaExhaustedDefault: "Queue will resume automatically after quota resets at midnight Pacific Time.",
+      quotaResumeIn: (dur) => `Queue will resume automatically in ${dur} (midnight Pacific Time).`,
+      tryNow: "Try now",
+      folderPlaceholder: "Path to video folder, e.g. D:\\Videos\\Captures",
+      chooseFolder: "Choose folder",
+      scan: "Scan",
+      scanning: "Scanning…",
+      includeSubfolders: "Include subfolders",
+      archivedTotal: "Archived total:",
+      freedOnDisk: "Freed on disk:",
+      activeUploads: "Active uploads",
+      pauseAll: "Pause all",
+      resumeQueue: "Resume queue",
+      queuePausedHint: "Queue is paused. Click «Resume queue» to continue uploading.",
+      tabAll: "All",
+      tabNew: "New",
+      tabWorking: "In progress",
+      tabUploaded: "Uploaded",
+      tabErrors: "Errors",
+      searchPlaceholder: "Search by filename…",
+      selectAllNew: "Select all new",
+      clearSelection: "Clear selection",
+      nothingSelected: "Nothing selected",
+      selectedCount: (n, size) => `Selected: ${n} (${size})`,
+      uploadSelected: "Start upload",
+      uploadSelectedCount: (n) => `Start upload (${n})`,
+      emptyInitialTitle: "Choose a folder and click Scan",
+      emptyInitialSub: "YTExporter will check your local database and show what is already on YouTube and what is ready to upload.",
+      emptyFilterTitle: "No files match this filter",
+      emptyFilterSub: "Try switching tabs or clearing the search box.",
+      eventLog: "Event log",
+      noEvents: "No events yet.",
+      settingsTitle: "Upload settings",
+      privacyLabel: "Visibility for new uploads",
+      privacyPrivate: "Private (personal archive)",
+      privacyUnlisted: "Unlisted",
+      privacyPublic: "Public",
+      privacyHint: "Unverified YouTube API projects keep uploaded videos locked as private.",
+      chunkLabel: "Chunk size",
+      chunk16: "16 MB (saves progress more frequently)",
+      chunk32: "32 MB (recommended for 1–5h videos)",
+      chunk64: "64 MB (maximum throughput on fast links)",
+      chunkHint: "Upload session and byte offset are saved after each chunk so restarts never lose progress.",
+      signOut: "Sign out",
+      cancel: "Cancel",
+      save: "Save",
+      deleteModalTitle: "Delete local file from PC?",
+      deleteModalLead: "This video is already on YouTube. Open the preview to verify it before removing the local copy.",
+      deleteFreeSize: (size) => `Will free on disk: ${size}`,
+      openOnYouTube: "Open on YouTube",
+      checkInStudio: "Check in Studio",
+      deleteFromPc: "Delete from PC",
+      deletedFromPc: "Deleted from PC",
+      preview: "Preview",
+      studio: "Studio",
+      pause: "Pause",
+      pausing: "Pausing…",
+      resume: "Resume",
+      addToQueue: "Queue",
+      fileRecording: "Still recording",
+      fileMissing: "File missing",
+      statusRecording: "Recording",
+      statusNew: "New",
+      statusQueued: "Queued",
+      statusUploading: (pct) => `Uploading ${pct}%`,
+      statusPaused: (pct) => (pct > 0 ? `Paused ${pct}%` : "Paused"),
+      statusUploaded: "Uploaded",
+      statusError: "Error",
+      etaLeft: (dur) => `${dur} left`,
+      etaCalc: "calculating…",
+      toastEnterFolder: "Enter a folder path first",
+      toastScanned: (total, fresh) => `Found ${total} videos (${fresh} new)`,
+      toastQueued: (n) => `Added to queue: ${n}`,
+      toastSignedIn: "Signed in to Google",
+      toastSignedOut: "Signed out",
+      toastStreams: (n) => `Concurrent streams: ${n}`,
+      toastSaved: "Settings saved",
+      toastPausedAll: "Queue paused",
+      toastResumedAll: "Queue resumed",
+      toastRetryingQuota: "Trying to resume queue…",
+      toastDeleted: (name, size) => `Deleted from PC: ${name} (${size})`,
+      toastServerError: (msg) => `Failed to reach local server: ${msg}`,
+      units: ["B", "KB", "MB", "GB", "TB"],
+      speedUnit: "MB/s",
+      durH: "h",
+      durM: "m",
+      durS: "s",
+      locale: "en-US",
+    },
+    ru: {
+      authChecking: "Проверка аккаунта…",
+      authConnected: "YouTube подключён",
+      authSignedOut: "Не авторизован",
+      signInGoogle: "Войти через Google",
+      openingBrowser: "Открываю браузер…",
+      speedLabel: "Скорость",
+      speedTooltip: "Суммарная скорость всех активных потоков",
+      quotaLabel: "Квота",
+      quotaTooltip: "Стандартная дневная квота YouTube Data API v3: 6 загрузок в сутки, сброс в полночь по Pacific Time",
+      streamsLabel: "Потоки",
+      settings: "Настройки",
+      secretsMissingTitle: "Не найден файл client_secrets.json",
+      secretsMissingDesc: "Положи OAuth-клиент из Google Cloud Console рядом с программой (смотри инструкцию в README.md), затем обнови страницу.",
+      quotaExhaustedTitle: "Дневная квота YouTube API исчерпана",
+      quotaExhaustedDefault: "Очередь автоматически продолжится после сброса квоты в полночь по Pacific Time.",
+      quotaResumeIn: (dur) => `Очередь автоматически продолжится через ${dur} (полночь по Pacific Time).`,
+      tryNow: "Попробовать сейчас",
+      folderPlaceholder: "Путь к папке с записями, например D:\\Videos\\Captures",
+      chooseFolder: "Выбрать папку",
+      scan: "Сканировать",
+      scanning: "Сканирую…",
+      includeSubfolders: "Включая подпапки",
+      archivedTotal: "Загружено в архив:",
+      freedOnDisk: "Освобождено на ПК:",
+      activeUploads: "Активные загрузки",
+      pauseAll: "Пауза всех",
+      resumeQueue: "Продолжить очередь",
+      queuePausedHint: "Очередь поставлена на паузу. Нажми «Продолжить очередь», чтобы возобновить загрузку.",
+      tabAll: "Все",
+      tabNew: "Новые",
+      tabWorking: "В работе",
+      tabUploaded: "Загружено",
+      tabErrors: "Ошибки",
+      searchPlaceholder: "Поиск по имени файла…",
+      selectAllNew: "Выбрать все новые",
+      clearSelection: "Снять выбор",
+      nothingSelected: "Ничего не выбрано",
+      selectedCount: (n, size) => `Выбрано: ${n} (${size})`,
+      uploadSelected: "Отправить в путь",
+      uploadSelectedCount: (n) => `Отправить в путь (${n})`,
+      emptyInitialTitle: "Укажи папку и нажми «Сканировать»",
+      emptyInitialSub: "Скрипт сверит файлы с локальной базой и покажет, что уже на YouTube, а что можно отправить в очередь.",
+      emptyFilterTitle: "По этому фильтру ничего нет",
+      emptyFilterSub: "Попробуй переключить вкладку или очистить поиск.",
+      eventLog: "Журнал событий",
+      noEvents: "Событий пока нет.",
+      settingsTitle: "Настройки загрузки",
+      privacyLabel: "Доступ для новых видео",
+      privacyPrivate: "Приватное (личный архив)",
+      privacyUnlisted: "По ссылке (unlisted)",
+      privacyPublic: "Открытое (public)",
+      privacyHint: "Без прохождения аудита YouTube API видео автоматически остаются приватными.",
+      chunkLabel: "Размер чанка",
+      chunk16: "16 МБ (чаще сохраняет прогресс)",
+      chunk32: "32 МБ (рекомендуется для 1–5 ч видео)",
+      chunk64: "64 МБ (максимальный поток на быстром канале)",
+      chunkHint: "Прогресс и сессия докачки сохраняются после каждого чанка — перезапуск ПК не сбросит загрузку.",
+      signOut: "Выйти из Google",
+      cancel: "Отмена",
+      save: "Сохранить",
+      deleteModalTitle: "Удалить файл с компьютера?",
+      deleteModalLead: "Видео уже загружено на YouTube. Убедись, что предпросмотр открывается, прежде чем удалять оригинал.",
+      deleteFreeSize: (size) => `Освободится на диске: ${size}`,
+      openOnYouTube: "Открыть на YouTube",
+      checkInStudio: "Проверить в Studio",
+      deleteFromPc: "Удалить с ПК",
+      deletedFromPc: "Удалено с ПК",
+      preview: "Предпросмотр",
+      studio: "Studio",
+      pause: "Пауза",
+      pausing: "Пауза…",
+      resume: "Продолжить",
+      addToQueue: "В очередь",
+      fileRecording: "Файл ещё пишется",
+      fileMissing: "Файл не найден",
+      statusRecording: "Записывается",
+      statusNew: "Новое",
+      statusQueued: "В очереди",
+      statusUploading: (pct) => `Загружается ${pct}%`,
+      statusPaused: (pct) => (pct > 0 ? `Пауза ${pct}%` : "Пауза"),
+      statusUploaded: "Загружено",
+      statusError: "Ошибка",
+      etaLeft: (dur) => `осталось ${dur}`,
+      etaCalc: "расчёт…",
+      toastEnterFolder: "Укажи путь к папке с видео",
+      toastScanned: (total, fresh) => `Найдено видео: ${total}, новых: ${fresh}`,
+      toastQueued: (n) => `Отправлено в очередь: ${n}`,
+      toastSignedIn: "Вход в Google выполнен",
+      toastSignedOut: "Выход из аккаунта выполнен",
+      toastStreams: (n) => `Потоков загрузки: ${n}`,
+      toastSaved: "Настройки сохранены",
+      toastPausedAll: "Очередь поставлена на паузу",
+      toastResumedAll: "Очередь возобновлена",
+      toastRetryingQuota: "Пробую продолжить очередь…",
+      toastDeleted: (name, size) => `Удалено с ПК: ${name} (${size})`,
+      toastServerError: (msg) => `Не удалось подключиться к серверу: ${msg}`,
+      units: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+      speedUnit: "МБ/с",
+      durH: "ч",
+      durM: "м",
+      durS: "с",
+      locale: "ru-RU",
+    },
+  };
+
   const state = {
+    lang: localStorage.getItem("ytexporter_lang") || "en",
+    langPromptShown: false,
     snapshot: null,
     videos: [],
     selected: new Set(),
@@ -40,6 +253,7 @@
     eventsCount: document.getElementById("eventsCount"),
     settingsBtn: document.getElementById("settingsBtn"),
     settingsModal: document.getElementById("settingsModal"),
+    langModal: document.getElementById("langModal"),
     privacySelect: document.getElementById("privacySelect"),
     chunkSelect: document.getElementById("chunkSelect"),
     saveSettingsBtn: document.getElementById("saveSettingsBtn"),
@@ -54,9 +268,58 @@
     toastContainer: document.getElementById("toastContainer"),
   };
 
+  function dict() {
+    return I18N[state.lang] || I18N.en;
+  }
+
+  function t(key, ...args) {
+    const val = dict()[key];
+    return typeof val === "function" ? val(...args) : val ?? key;
+  }
+
+  function applyStaticTranslations() {
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      const val = dict()[key];
+      if (typeof val === "string") el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      const val = dict()[key];
+      if (typeof val === "string") el.placeholder = val;
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const key = el.dataset.i18nTitle;
+      const val = dict()[key];
+      if (typeof val === "string") el.title = val;
+    });
+    document.querySelectorAll(".seg-lang").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === state.lang);
+    });
+  }
+
+  async function setLanguage(lang, persist = true) {
+    if (lang !== "en" && lang !== "ru") return;
+    state.lang = lang;
+    localStorage.setItem("ytexporter_lang", lang);
+    applyStaticTranslations();
+    if (state.snapshot) applySnapshot(state.snapshot);
+    renderVideoList();
+    els.langModal.classList.add("hidden");
+    if (persist) {
+      try {
+        await api("/api/config", {
+          method: "POST",
+          body: JSON.stringify({ language: lang }),
+        });
+      } catch (_) {}
+    }
+  }
+
   function formatBytes(bytes) {
-    if (!bytes || bytes <= 0) return "0 Б";
-    const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+    const units = dict().units;
+    if (!bytes || bytes <= 0) return `0 ${units[0]}`;
     let val = bytes;
     let i = 0;
     while (val >= 1024 && i < units.length - 1) {
@@ -67,25 +330,27 @@
   }
 
   function formatSpeed(bps) {
-    if (!bps || bps < 1024) return "0 МБ/с";
+    const unit = dict().speedUnit;
+    if (!bps || bps < 1024) return `0 ${unit}`;
     const mbps = bps / (1024 * 1024);
-    return `${mbps >= 100 ? mbps.toFixed(0) : mbps.toFixed(1)} МБ/с`;
+    return `${mbps >= 100 ? mbps.toFixed(0) : mbps.toFixed(1)} ${unit}`;
   }
 
   function formatDuration(sec) {
     if (sec === null || sec === undefined || sec < 0) return "—";
+    const d = dict();
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = Math.floor(sec % 60);
-    if (h > 0) return `${h}ч ${m}м`;
-    if (m > 0) return `${m}м ${s}с`;
-    return `${s}с`;
+    if (h > 0) return `${h}${d.durH} ${m}${d.durM}`;
+    if (m > 0) return `${m}${d.durM} ${s}${d.durS}`;
+    return `${s}${d.durS}`;
   }
 
   function formatDate(unixSec) {
     if (!unixSec) return "";
     const d = new Date(unixSec * 1000);
-    return d.toLocaleDateString("ru-RU", {
+    return d.toLocaleDateString(dict().locale, {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -120,7 +385,7 @@
       data = await resp.json();
     } catch (_) {}
     if (!resp.ok) {
-      throw new Error(data.detail || `Ошибка HTTP ${resp.status}`);
+      throw new Error(data.detail || `HTTP ${resp.status}`);
     }
     return data;
   }
@@ -136,28 +401,40 @@
     const prevUploaded = state.snapshot?.stats?.counts?.uploaded ?? 0;
     state.snapshot = snap;
 
+    // Language sync & first-run prompt
+    const cfg = snap.config || {};
+    if (cfg.language && (cfg.language === "en" || cfg.language === "ru")) {
+      if (state.lang !== cfg.language) {
+        state.lang = cfg.language;
+        localStorage.setItem("ytexporter_lang", cfg.language);
+        applyStaticTranslations();
+      }
+    } else if (!state.langPromptShown && !localStorage.getItem("ytexporter_lang")) {
+      state.langPromptShown = true;
+      els.langModal.classList.remove("hidden");
+    }
+
     // Auth
     const auth = snap.auth || {};
     els.secretsBanner.classList.toggle("hidden", Boolean(auth.has_secrets));
     if (auth.authenticated) {
       els.authBadge.classList.add("ok");
-      els.authLabel.textContent = auth.channel?.title || "YouTube подключён";
+      els.authLabel.textContent = auth.channel?.title || t("authConnected");
       els.authActionBtn.classList.add("hidden");
       els.logoutBtn.classList.remove("hidden");
     } else {
       els.authBadge.classList.remove("ok");
-      els.authLabel.textContent = auth.error || "Не авторизован";
+      els.authLabel.textContent = auth.error || t("authSignedOut");
       els.authActionBtn.classList.toggle("hidden", !auth.has_secrets);
       els.logoutBtn.classList.add("hidden");
     }
 
     // Config
-    const cfg = snap.config || {};
     if (document.activeElement !== els.folderInput && !els.folderInput.value && cfg.watch_folder) {
       els.folderInput.value = cfg.watch_folder;
     }
     els.recursiveCheckbox.checked = Boolean(cfg.recursive_scan);
-    document.querySelectorAll(".seg-btn").forEach((btn) => {
+    document.querySelectorAll(".seg-btn[data-threads]").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.threads) === cfg.max_concurrent);
     });
 
@@ -171,7 +448,7 @@
 
     if (live.quota_paused_seconds) {
       els.quotaBanner.classList.remove("hidden");
-      els.quotaBannerText.textContent = `Очередь автоматически продолжится через ${formatDuration(live.quota_paused_seconds)} (полночь по Pacific Time).`;
+      els.quotaBannerText.textContent = t("quotaResumeIn", formatDuration(live.quota_paused_seconds));
     } else {
       els.quotaBanner.classList.add("hidden");
     }
@@ -181,19 +458,16 @@
     els.statUploadedBytes.textContent = formatBytes(stats.uploaded_bytes || 0);
     els.statFreedBytes.textContent = formatBytes(stats.freed_bytes || 0);
 
-    // Active uploads
+    // Active uploads & events
     renderActiveUploads(live);
-
-    // Events
     renderEvents(snap.events || []);
 
-    // Refresh video list when status transitions happen
+    // Refresh video list on status transitions
     const currActive = live.active_count ?? 0;
     const currUploaded = stats.counts?.uploaded ?? 0;
     if (currActive !== prevActive || currUploaded !== prevUploaded) {
       refreshVideos();
     } else if (live.active && live.active.length > 0) {
-      // Patch in-memory progress for active rows so catalog stays live too
       const byId = new Map(live.active.map((a) => [a.id, a]));
       let touched = false;
       for (const v of state.videos) {
@@ -218,14 +492,14 @@
 
     if (active.length === 0) {
       els.activeList.innerHTML = live.global_paused
-        ? `<div class="empty-sub" style="text-align:left;margin:0">Очередь поставлена на паузу. Нажми «Продолжить очередь», чтобы возобновить загрузку.</div>`
+        ? `<div class="empty-sub" style="text-align:left;margin:0">${escapeHtml(t("queuePausedHint"))}</div>`
         : "";
       return;
     }
 
     els.activeList.innerHTML = active
       .map((item) => {
-        const eta = item.eta_seconds !== null ? `осталось ${formatDuration(item.eta_seconds)}` : "расчёт…";
+        const eta = item.eta_seconds !== null ? t("etaLeft", formatDuration(item.eta_seconds)) : t("etaCalc");
         return `
           <div class="active-card">
             <div class="active-card-top">
@@ -233,10 +507,10 @@
               <div class="active-metrics tabular">
                 <span>${formatBytes(item.bytes_uploaded)} / ${formatBytes(item.total_size)}</span>
                 <span>${formatSpeed(item.speed_bps)}</span>
-                <span>${eta}</span>
+                <span>${escapeHtml(eta)}</span>
                 <span class="active-percent">${item.percent.toFixed(1)}%</span>
                 <button class="btn btn-secondary btn-xs" data-pause-id="${item.id}" type="button" ${item.pausing ? "disabled" : ""}>
-                  ${item.pausing ? "Пауза…" : "Пауза"}
+                  ${escapeHtml(item.pausing ? t("pausing") : t("pause"))}
                 </button>
               </div>
             </div>
@@ -252,19 +526,19 @@
   function renderEvents(events) {
     els.eventsCount.textContent = String(events.length);
     if (!events.length) {
-      els.eventsList.innerHTML = `<div class="event-item">Событий пока нет.</div>`;
+      els.eventsList.innerHTML = `<div class="event-item">${escapeHtml(t("noEvents"))}</div>`;
       return;
     }
     els.eventsList.innerHTML = events
       .map((ev) => {
-        const t = new Date(ev.ts).toLocaleTimeString("ru-RU", {
+        const tm = new Date(ev.ts).toLocaleTimeString(dict().locale, {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
         });
         return `
           <div class="event-item level-${escapeHtml(ev.level)}">
-            <span class="event-ts tabular">${t}</span>
+            <span class="event-ts tabular">${tm}</span>
             <span>${escapeHtml(ev.message)}</span>
           </div>
         `;
@@ -303,7 +577,6 @@
   }
 
   function updateSelectionBar() {
-    // Drop invalid selections
     const validIds = new Set(state.videos.filter(isSelectable).map((v) => v.id));
     for (const id of [...state.selected]) {
       if (!validIds.has(id)) state.selected.delete(id);
@@ -314,13 +587,13 @@
     const totalBytes = selectedVideos.reduce((acc, v) => acc + (v.size || 0), 0);
 
     if (count === 0) {
-      els.selectionSummary.textContent = "Ничего не выбрано";
-      els.enqueueSelectedBtn.textContent = "Отправить в путь";
+      els.selectionSummary.textContent = t("nothingSelected");
+      els.enqueueSelectedBtn.textContent = t("uploadSelected");
       els.enqueueSelectedBtn.disabled = true;
       els.clearSelectionBtn.classList.add("hidden");
     } else {
-      els.selectionSummary.textContent = `Выбрано: ${count} (${formatBytes(totalBytes)})`;
-      els.enqueueSelectedBtn.textContent = `Отправить в путь (${count})`;
+      els.selectionSummary.textContent = t("selectedCount", count, formatBytes(totalBytes));
+      els.enqueueSelectedBtn.textContent = t("uploadSelectedCount", count);
       els.enqueueSelectedBtn.disabled = false;
       els.clearSelectionBtn.classList.remove("hidden");
     }
@@ -328,22 +601,22 @@
 
   function statusBadgeHtml(v) {
     if (v.is_recording) {
-      return `<span class="status-badge status-recording">Записывается</span>`;
+      return `<span class="status-badge status-recording">${escapeHtml(t("statusRecording"))}</span>`;
     }
     const pct = v.size > 0 ? Math.min(100, Math.round((v.bytes_uploaded / v.size) * 100)) : 0;
     switch (v.status) {
       case "new":
-        return `<span class="status-badge status-new">Новое</span>`;
+        return `<span class="status-badge status-new">${escapeHtml(t("statusNew"))}</span>`;
       case "queued":
-        return `<span class="status-badge status-queued">В очереди</span>`;
+        return `<span class="status-badge status-queued">${escapeHtml(t("statusQueued"))}</span>`;
       case "uploading":
-        return `<span class="status-badge status-uploading tabular">Загружается ${pct}%</span>`;
+        return `<span class="status-badge status-uploading tabular">${escapeHtml(t("statusUploading", pct))}</span>`;
       case "paused":
-        return `<span class="status-badge status-paused tabular">Пауза${pct > 0 ? ` ${pct}%` : ""}</span>`;
+        return `<span class="status-badge status-paused tabular">${escapeHtml(t("statusPaused", pct))}</span>`;
       case "uploaded":
-        return `<span class="status-badge status-uploaded">Загружено</span>`;
+        return `<span class="status-badge status-uploaded">${escapeHtml(t("statusUploaded"))}</span>`;
       case "error":
-        return `<span class="status-badge status-error">Ошибка</span>`;
+        return `<span class="status-badge status-error">${escapeHtml(t("statusError"))}</span>`;
       default:
         return `<span class="status-badge">${escapeHtml(v.status)}</span>`;
     }
@@ -351,29 +624,29 @@
 
   function rowActionsHtml(v) {
     if (v.is_recording) {
-      return `<span class="deleted-tag">Файл ещё пишется</span>`;
+      return `<span class="deleted-tag">${escapeHtml(t("fileRecording"))}</span>`;
     }
     if (v.status === "uploaded" && v.youtube_id) {
       const watchUrl = `https://youtu.be/${encodeURIComponent(v.youtube_id)}`;
       const studioUrl = `https://studio.youtube.com/video/${encodeURIComponent(v.youtube_id)}/edit`;
       const deletePart =
         v.exists_on_disk && !v.local_deleted
-          ? `<button class="btn btn-danger btn-xs" data-delete-id="${v.id}" type="button">Удалить с ПК</button>`
-          : `<span class="deleted-tag">Удалено с ПК</span>`;
+          ? `<button class="btn btn-danger btn-xs" data-delete-id="${v.id}" type="button">${escapeHtml(t("deleteFromPc"))}</button>`
+          : `<span class="deleted-tag">${escapeHtml(t("deletedFromPc"))}</span>`;
       return `
-        <a class="btn btn-secondary btn-xs" href="${watchUrl}" target="_blank" rel="noopener">Предпросмотр</a>
-        <a class="btn btn-ghost btn-xs" href="${studioUrl}" target="_blank" rel="noopener">Studio</a>
+        <a class="btn btn-secondary btn-xs" href="${watchUrl}" target="_blank" rel="noopener">${escapeHtml(t("preview"))}</a>
+        <a class="btn btn-ghost btn-xs" href="${studioUrl}" target="_blank" rel="noopener">${escapeHtml(t("studio"))}</a>
         ${deletePart}
       `;
     }
     if (v.status === "uploading" || v.status === "queued") {
-      return `<button class="btn btn-secondary btn-xs" data-pause-id="${v.id}" type="button">Пауза</button>`;
+      return `<button class="btn btn-secondary btn-xs" data-pause-id="${v.id}" type="button">${escapeHtml(t("pause"))}</button>`;
     }
     if (!v.exists_on_disk) {
-      return `<span class="deleted-tag">Файл не найден</span>`;
+      return `<span class="deleted-tag">${escapeHtml(t("fileMissing"))}</span>`;
     }
-    const label = v.bytes_uploaded > 0 ? "Продолжить" : "В очередь";
-    return `<button class="btn btn-secondary btn-xs" data-queue-id="${v.id}" type="button">${label}</button>`;
+    const label = v.bytes_uploaded > 0 ? t("resume") : t("addToQueue");
+    return `<button class="btn btn-secondary btn-xs" data-queue-id="${v.id}" type="button">${escapeHtml(label)}</button>`;
   }
 
   function renderVideoList() {
@@ -384,12 +657,8 @@
     if (!list.length) {
       els.videoList.innerHTML = `
         <div class="empty-state">
-          <p class="empty-title">${state.videos.length ? "По этому фильтру ничего нет" : "Список видео пуст"}</p>
-          <p class="empty-sub">${
-            state.videos.length
-              ? "Попробуй переключить вкладку или очистить поиск."
-              : "Укажи путь к папке с видео и нажми «Сканировать»."
-          }</p>
+          <p class="empty-title">${escapeHtml(state.videos.length ? t("emptyFilterTitle") : t("emptyInitialTitle"))}</p>
+          <p class="empty-sub">${escapeHtml(state.videos.length ? t("emptyFilterSub") : t("emptyInitialSub"))}</p>
         </div>
       `;
       return;
@@ -441,12 +710,12 @@
   async function runScan() {
     const folder = els.folderInput.value.trim();
     if (!folder) {
-      toast("Укажи путь к папке с видео", true);
+      toast(t("toastEnterFolder"), true);
       els.folderInput.focus();
       return;
     }
     els.scanBtn.disabled = true;
-    els.scanBtn.textContent = "Сканирую…";
+    els.scanBtn.textContent = t("scanning");
     try {
       const data = await api("/api/scan", {
         method: "POST",
@@ -460,12 +729,12 @@
       state.selected.clear();
       renderVideoList();
       const newCount = state.videos.filter((v) => v.status === "new" && v.exists_on_disk).length;
-      toast(`Найдено видео: ${state.videos.length}, новых: ${newCount}`);
+      toast(t("toastScanned", state.videos.length, newCount));
     } catch (err) {
       toast(err.message, true);
     } finally {
       els.scanBtn.disabled = false;
-      els.scanBtn.textContent = "Сканировать";
+      els.scanBtn.textContent = t("scan");
     }
   }
 
@@ -477,7 +746,7 @@
         body: JSON.stringify({ video_ids: ids }),
       });
       for (const id of ids) state.selected.delete(id);
-      toast(`Отправлено в очередь: ${res.queued}`);
+      toast(t("toastQueued", res.queued));
       await refreshVideos();
     } catch (err) {
       toast(err.message, true);
@@ -490,7 +759,7 @@
     state.pendingDeleteId = videoId;
     els.deleteFilename.textContent = v.filename;
     els.deletePath.textContent = v.path;
-    els.deleteSize.textContent = `Освободится на диске: ${formatBytes(v.size)}`;
+    els.deleteSize.textContent = t("deleteFreeSize", formatBytes(v.size));
     els.deletePreviewLink.href = `https://youtu.be/${encodeURIComponent(v.youtube_id || "")}`;
     els.deleteStudioLink.href = `https://studio.youtube.com/video/${encodeURIComponent(v.youtube_id || "")}/edit`;
     els.deleteModal.classList.remove("hidden");
@@ -502,6 +771,14 @@
   }
 
   // Event bindings
+  document.querySelectorAll("[data-pick-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.pickLang, true));
+  });
+
+  document.querySelectorAll(".seg-lang").forEach((btn) => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.lang, true));
+  });
+
   els.scanBtn.addEventListener("click", runScan);
   els.folderInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") runScan();
@@ -521,17 +798,16 @@
 
   els.authActionBtn.addEventListener("click", async () => {
     els.authActionBtn.disabled = true;
-    els.authActionBtn.textContent = "Открываю браузер…";
+    els.authActionBtn.textContent = t("openingBrowser");
     try {
       await api("/api/auth/login", { method: "POST" });
-      toast("Вход в Google выполнен");
-      const snap = await api("/api/state");
-      applySnapshot(snap);
+      toast(t("toastSignedIn"));
+      applySnapshot(await api("/api/state"));
     } catch (err) {
       toast(err.message, true);
     } finally {
       els.authActionBtn.disabled = false;
-      els.authActionBtn.textContent = "Войти через Google";
+      els.authActionBtn.textContent = t("signInGoogle");
     }
   });
 
@@ -539,14 +815,14 @@
     try {
       await api("/api/auth/logout", { method: "POST" });
       closeModal("settingsModal");
-      toast("Выход из аккаунта выполнен");
+      toast(t("toastSignedOut"));
       applySnapshot(await api("/api/state"));
     } catch (err) {
       toast(err.message, true);
     }
   });
 
-  document.querySelectorAll(".seg-btn").forEach((btn) => {
+  document.querySelectorAll(".seg-btn[data-threads]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const threads = Number(btn.dataset.threads);
       try {
@@ -554,7 +830,7 @@
           method: "POST",
           body: JSON.stringify({ max_concurrent: threads }),
         });
-        toast(`Потоков загрузки: ${threads}`);
+        toast(t("toastStreams", threads));
       } catch (err) {
         toast(err.message, true);
       }
@@ -578,7 +854,7 @@
         }),
       });
       closeModal("settingsModal");
-      toast("Настройки сохранены");
+      toast(t("toastSaved"));
     } catch (err) {
       toast(err.message, true);
     }
@@ -590,22 +866,22 @@
 
   els.pauseAllBtn.addEventListener("click", async () => {
     await api("/api/pause-all", { method: "POST" });
-    toast("Очередь поставлена на паузу");
+    toast(t("toastPausedAll"));
   });
 
   els.resumeAllBtn.addEventListener("click", async () => {
     await api("/api/resume-all", { method: "POST" });
-    toast("Очередь возобновлена");
+    toast(t("toastResumedAll"));
   });
 
   els.resumeQuotaBtn.addEventListener("click", async () => {
     await api("/api/resume-all", { method: "POST" });
-    toast("Пробую продолжить очередь…");
+    toast(t("toastRetryingQuota"));
   });
 
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach((item) => item.classList.remove("active"));
       tab.classList.add("active");
       state.filter = tab.dataset.filter;
       renderVideoList();
@@ -674,7 +950,7 @@
     try {
       const res = await api(`/api/videos/${id}/delete-local`, { method: "POST" });
       closeModal("deleteModal");
-      toast(`Удалено с ПК: ${res.filename} (${formatBytes(res.freed_bytes)})`);
+      toast(t("toastDeleted", res.filename, formatBytes(res.freed_bytes)));
       await refreshVideos();
     } catch (err) {
       toast(err.message, true);
@@ -697,13 +973,14 @@
   }
 
   async function init() {
+    applyStaticTranslations();
     try {
       const snap = await api("/api/state");
       applySnapshot(snap);
       await refreshVideos();
       connectSSE();
     } catch (err) {
-      toast(`Не удалось подключиться к серверу: ${err.message}`, true);
+      toast(t("toastServerError", err.message), true);
     }
   }
 

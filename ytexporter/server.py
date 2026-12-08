@@ -40,6 +40,7 @@ class ConfigUpdateRequest(BaseModel):
     chunk_size_mb: int | None = None
     privacy_status: str | None = None
     recursive_scan: bool | None = None
+    language: str | None = None
 
 
 class TitleUpdateRequest(BaseModel):
@@ -104,6 +105,7 @@ def create_app(
                 "chunk_size_mb": cfg.chunk_size_mb,
                 "privacy_status": cfg.privacy_status,
                 "recursive_scan": cfg.recursive_scan,
+                "language": cfg.language,
             },
             "auth": app_auth.status(fetch_channel=False),
             "quota": app_db.get_quota_info(),
@@ -181,6 +183,7 @@ def create_app(
             chunk_size_mb=req.chunk_size_mb,
             privacy_status=req.privacy_status,
             recursive_scan=req.recursive_scan,
+            language=req.language,
         )
         app_manager.notify_config_changed()
         return {
@@ -189,6 +192,7 @@ def create_app(
             "chunk_size_mb": updated.chunk_size_mb,
             "privacy_status": updated.privacy_status,
             "recursive_scan": updated.recursive_scan,
+            "language": updated.language,
         }
 
     @app.post("/api/auth/login")

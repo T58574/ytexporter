@@ -46,8 +46,8 @@ def main() -> int:
 
     app = create_app(paths=paths, config_store=config_store)
 
-    print(f"\n  YTExporter запущен: {url}")
-    print("  Закрой это окно, чтобы остановить сервер.\n")
+    print(f"\n  YTExporter running at: {url}")
+    print("  Close this window or press Ctrl+C to stop.\n")
 
     if "--no-browser" not in sys.argv:
         threading.Thread(target=_open_browser_later, args=(url,), daemon=True).start()

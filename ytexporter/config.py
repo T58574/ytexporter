@@ -9,6 +9,7 @@ from pathlib import Path
 
 VALID_PRIVACY = ("private", "unlisted", "public")
 VALID_CHUNK_MB = (8, 16, 32, 64)
+VALID_LANGUAGES = ("", "en", "ru")
 MIN_CONCURRENT = 1
 MAX_CONCURRENT = 4
 
@@ -42,6 +43,7 @@ class AppConfig:
     chunk_size_mb: int = 32
     privacy_status: str = "private"
     recursive_scan: bool = True
+    language: str = ""
     host: str = "127.0.0.1"
     port: int = 8765
 
@@ -51,6 +53,9 @@ class AppConfig:
         if chunk_mb not in VALID_CHUNK_MB:
             chunk_mb = 32
         privacy = self.privacy_status if self.privacy_status in VALID_PRIVACY else "private"
+        lang = str(self.language or "").strip().lower()
+        if lang not in VALID_LANGUAGES:
+            lang = ""
         port = int(self.port) if 1024 <= int(self.port) <= 65535 else 8765
         return AppConfig(
             watch_folder=str(self.watch_folder or "").strip(),
@@ -58,6 +63,7 @@ class AppConfig:
             chunk_size_mb=chunk_mb,
             privacy_status=privacy,
             recursive_scan=bool(self.recursive_scan),
+            language=lang,
             host=str(self.host or "127.0.0.1").strip() or "127.0.0.1",
             port=port,
         )
