@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YTExporter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">YTExporter</span>
+        </div>
+        <div id="authBadge" class="auth-pill">
+          <span class="dot"></span>
+          <span id="authLabel">Проверка аккаунта…</span>
+        </div>
+        <button id="authActionBtn" class="btn btn-secondary btn-sm hidden" type="button">Войти через Google</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="metric-chip" title="Суммарная скорость всех активных потоков">
+          <span class="metric-label">Скорость</span>
+          <span id="totalSpeed" class="metric-value tabular">0 МБ/с</span>
+        </div>
+
+        <div class="metric-chip" id="quotaChip" title="Стандартная дневная квота YouTube Data API v3: 6 загрузок в сутки, сброс в полночь по Pacific Time">
+          <span class="metric-label">Квота</span>
+          <span id="quotaValue" class="metric-value tabular">0 / 6</span>
+          <span id="quotaReset" class="metric-sub tabular"></span>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Потоки загрузки">
+          <span class="segmented-label">Потоки</span>
+          <button class="seg-btn" data-threads="1" type="button">1</button>
+          <button class="seg-btn" data-threads="2" type="button">2</button>
+          <button class="seg-btn" data-threads="3" type="button">3</button>
+          <button class="seg-btn" data-threads="4" type="button">4</button>
+        </div>
+
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button">Настройки</button>
+      </div>
+    </header>
+
+    <div id="secretsBanner" class="banner banner-warn hidden">
+      <div>
+        <strong>Не найден файл client_secrets.json</strong>
+        <p>Положи OAuth-клиент из Google Cloud Console рядом с программой (смотри инструкцию в README.md), затем обнови страницу.</p>
+      </div>
+    </div>
+
+    <div id="quotaBanner" class="banner banner-muted hidden">
+      <div>
+        <strong>Дневная квота YouTube API исчерпана</strong>
+        <p id="quotaBannerText">Очередь автоматически продолжится после сброса квоты в полночь по Pacific Time.</p>
+      </div>
+      <button id="resumeQuotaBtn" class="btn btn-secondary btn-sm" type="button">Попробовать сейчас</button>
+    </div>
+
+    <section class="panel source-panel">
+      <div class="source-row">
+        <div class="input-wrap">
+          <input
+            id="folderInput"
+            class="input"
+            type="text"
+            placeholder="Путь к папке с записями, например D:\Videos\Captures"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button id="pickFolderBtn" class="btn btn-secondary" type="button">Выбрать папку</button>
+        <button id="scanBtn" class="btn btn-primary" type="button">Сканировать</button>
+      </div>
+      <div class="source-meta">
+        <label class="checkbox-inline">
+          <input id="recursiveCheckbox" type="checkbox" checked />
+          <span>Включая подпапки</span>
+        </label>
+        <div class="source-stats tabular">
+          <span>Загружено в архив: <strong id="statUploadedBytes">0 ГБ</strong></span>
+          <span class="sep"></span>
+          <span>Освобождено на ПК: <strong id="statFreedBytes">0 ГБ</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="activeSection" class="panel active-panel hidden">
+      <div class="panel-head">
+        <div class="panel-title-wrap">
+          <h2>Активные загрузки</h2>
+          <span id="activeCountBadge" class="count-pill tabular">0</span>
+        </div>
+        <div class="panel-actions">
+          <button id="pauseAllBtn" class="btn btn-secondary btn-sm" type="button">Пауза всех</button>
+          <button id="resumeAllBtn" class="btn btn-secondary btn-sm hidden" type="button">Продолжить очередь</button>
+        </div>
+      </div>
+      <div id="activeList" class="active-list"></div>
+    </section>
+
+    <section class="panel catalog-panel">
+      <div class="catalog-toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-filter="all" type="button">Все <span class="tab-count tabular" data-count="all">0</span></button>
+          <button class="tab" data-filter="new" type="button">Новые <span class="tab-count tabular" data-count="new">0</span></button>
+          <button class="tab" data-filter="working" type="button">В работе <span class="tab-count tabular" data-count="working">0</span></button>
+          <button class="tab" data-filter="uploaded" type="button">Загружено <span class="tab-count tabular" data-count="uploaded">0</span></button>
+          <button class="tab" data-filter="error" type="button">Ошибки <span class="tab-count tabular" data-count="error">0</span></button>
+        </div>
+        <div class="search-wrap">
+          <input id="searchInput" class="input input-sm" type="search" placeholder="Поиск по имени файла…" />
+        </div>
+      </div>
+
+      <div class="selection-bar">
+        <div class="selection-left">
+          <button id="selectNewBtn" class="btn btn-ghost btn-sm" type="button">Выбрать все новые</button>
+          <button id="clearSelectionBtn" class="btn btn-ghost btn-sm hidden" type="button">Снять выбор</button>
+          <span id="selectionSummary" class="selection-summary tabular">Ничего не выбрано</span>
+        </div>
+        <div class="selection-right">
+          <button id="enqueueSelectedBtn" class="btn btn-primary" type="button" disabled>Отправить в путь</button>
+        </div>
+      </div>
+
+      <div id="videoList" class="video-list">
+        <div class="empty-state">
+          <p class="empty-title">Укажи папку и нажми «Сканировать»</p>
+          <p class="empty-sub">Скрипт сверит файлы с локальной базой и покажет, что уже на YouTube, а что можно отправить в очередь.</p>
+        </div>
+      </div>
+    </section>
+
+    <details class="panel log-panel">
+      <summary class="log-summary">
+        <span>Журнал событий</span>
+        <span id="eventsCount" class="count-pill tabular">0</span>
+      </summary>
+      <div id="eventsList" class="events-list"></div>
+    </details>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close-modal="settingsModal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="settingsTitle">Настройки загрузки</h3>
+        <button class="icon-close" data-close-modal="settingsModal" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="privacySelect">Доступ для новых видео</label>
+          <select id="privacySelect" class="input">
+            <option value="private">Приватное (личный архив)</option>
+            <option value="unlisted">По ссылке (unlisted)</option>
+            <option value="public">Открытое (public)</option>
+          </select>
+          <p class="field-hint">Без прохождения аудита YouTube API видео автоматически остаются приватными.</p>
+        </div>
+        <div class="field">
+          <label for="chunkSelect">Размер чанка</label>
+          <select id="chunkSelect" class="input">
+            <option value="16">16 МБ (чаще сохраняет прогресс)</option>
+            <option value="32">32 МБ (рекомендуется для 1–5 ч видео)</option>
+            <option value="64">64 МБ (максимальный поток на быстром канале)</option>
+          </select>
+          <p class="field-hint">Прогресс и сессия докачки сохраняются после каждого чанка — перезапуск ПК не сбросит загрузку.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="logoutBtn" class="btn btn-ghost btn-sm hidden" type="button">Выйти из Google</button>
+        <div class="modal-foot-right">
+          <button class="btn btn-secondary" data-close-modal="settingsModal" type="button">Отмена</button>
+          <button id="saveSettingsBtn" class="btn btn-primary" type="button">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Local File Modal -->
+  <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <div class="modal-backdrop" data-close-modal="deleteModal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="deleteTitle">Удалить файл с компьютера?</h3>
+        <button class="icon-close" data-close-modal="deleteModal" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="delete-lead">Видео уже загружено на YouTube. Убедись, что предпросмотр открывается, прежде чем удалять оригинал.</p>
+        <div class="delete-box">
+          <div id="deleteFilename" class="delete-filename"></div>
+          <div id="deletePath" class="delete-path"></div>
+          <div id="deleteSize" class="delete-size tabular"></div>
+        </div>
+        <div class="delete-preview-row">
+          <a id="deletePreviewLink" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener">Открыть на YouTube</a>
+          <a id="deleteStudioLink" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener">Проверить в Studio</a>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div></div>
+        <div class="modal-foot-right">
+          <button class="btn btn-secondary" data-close-modal="deleteModal" type="button">Отмена</button>
+          <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Удалить с ПК</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
