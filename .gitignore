@@ -1,0 +1,18 @@
+# Secrets — никогда не коммитить
+client_secrets.json
+token.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Логи и локальная БД
+*.log
+yt_uploader.db
+
+# OS
+Thumbs.db
+Desktop.ini
