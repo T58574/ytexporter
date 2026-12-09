@@ -524,6 +524,45 @@ class Database:
             finally:
                 conn.close()
 
+    def seconds_until_rolling_upload_slot(
+        self,
+        now: datetime | None = None,
+        window_hours: int = 24,
+        fallback_seconds: int = 3600,
+    ) -> int:
+        """Estimate seconds until the oldest upload in the rolling 24h window ages out.
+
+        Falls back to `fallback_seconds` (1h) when no local uploads exist in the window
+        (e.g. videos were uploaded manually in YouTube Studio).
+        """
+        current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        cutoff = (current - timedelta(hours=window_hours)).isoformat()
+        with self._lock:
+            conn = _connect(self.db_path)
+            try:
+                row = conn.execute(
+                    """
+                    SELECT MIN(uploaded_at) AS oldest
+                    FROM videos
+                    WHERE status = ? AND uploaded_at IS NOT NULL AND uploaded_at >= ?
+                    """,
+                    (STATUS_UPLOADED, cutoff),
+                ).fetchone()
+            finally:
+                conn.close()
+
+        oldest_raw = row["oldest"] if row else None
+        if not oldest_raw:
+            return fallback_seconds
+        try:
+            oldest_dt = datetime.fromisoformat(oldest_raw).astimezone(timezone.utc)
+        except ValueError:
+            return fallback_seconds
+
+        unlock_at = oldest_dt + timedelta(hours=window_hours)
+        wait_sec = int((unlock_at - current).total_seconds()) + 120
+        return max(300, min(window_hours * 3600 + 120, wait_sec))
+
     def get_quota_info(self) -> dict[str, Any]:
         pt_day = current_pt_day()
         with self._lock:

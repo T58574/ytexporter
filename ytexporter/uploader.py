@@ -30,7 +30,11 @@ class UploadPaused(Exception):
 
 
 class QuotaExceededError(RuntimeError):
-    """Raised when YouTube API reports daily upload/API quota exhaustion."""
+    """Raised when YouTube API reports daily API quota exhaustion (resets at PT midnight)."""
+
+
+class UploadLimitExceededError(QuotaExceededError):
+    """Raised when YouTube enforces the channel's rolling 24-hour upload limit."""
 
 
 class SessionExpiredError(RuntimeError):
@@ -50,6 +54,20 @@ def _parse_api_error(resp: httpx.Response) -> tuple[str, str]:
         return "", resp.text[:300]
 
 
+def _is_upload_limit_error(status_code: int, reason: str, message: str) -> bool:
+    if status_code not in (400, 403, 429):
+        return False
+    combined = f"{reason} {message}".lower()
+    return any(
+        needle in combined
+        for needle in (
+            "uploadlimitexceeded",
+            "exceeded the number of videos",
+            "daily upload limit",
+        )
+    )
+
+
 def _is_quota_error(status_code: int, reason: str, message: str) -> bool:
     if status_code not in (403, 429):
         return False
@@ -58,9 +76,7 @@ def _is_quota_error(status_code: int, reason: str, message: str) -> bool:
         needle in combined
         for needle in (
             "quotaexceeded",
-            "uploadlimitexceeded",
             "dailylimitexceeded",
-            "exceeded the number of videos",
         )
     )
 
@@ -145,6 +161,10 @@ class ResumableUploader:
                 raise RuntimeError("YouTube не вернул Location для resumable-сессии.")
             return location
         reason, msg = _parse_api_error(resp)
+        if _is_upload_limit_error(resp.status_code, reason, msg):
+            raise UploadLimitExceededError(
+                msg or "Достигнут суточный лимит загрузок канала YouTube (скользящие 24 часа)."
+            )
         if _is_quota_error(resp.status_code, reason, msg):
             raise QuotaExceededError(msg or "Дневная квота YouTube API исчерпана.")
         raise RuntimeError(f"Ошибка старта загрузки (HTTP {resp.status_code}): {msg}")
@@ -177,6 +197,10 @@ class ResumableUploader:
         if resp.status_code in (404, 410):
             raise SessionExpiredError("Resumable-сессия истекла.")
         reason, msg = _parse_api_error(resp)
+        if _is_upload_limit_error(resp.status_code, reason, msg):
+            raise UploadLimitExceededError(
+                msg or "Достигнут суточный лимит загрузок канала YouTube (скользящие 24 часа)."
+            )
         if _is_quota_error(resp.status_code, reason, msg):
             raise QuotaExceededError(msg or "Дневная квота YouTube API исчерпана.")
         raise RuntimeError(f"Ошибка проверки прогресса (HTTP {resp.status_code}): {msg}")
@@ -338,6 +362,10 @@ class ResumableUploader:
                         return video_id
 
                     reason, msg = _parse_api_error(resp)
+                    if _is_upload_limit_error(resp.status_code, reason, msg):
+                        raise UploadLimitExceededError(
+                            msg or "Достигнут суточный лимит загрузок канала YouTube (скользящие 24 часа)."
+                        )
                     if _is_quota_error(resp.status_code, reason, msg):
                         raise QuotaExceededError(msg or "Дневная квота YouTube API исчерпана.")
 

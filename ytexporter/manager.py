@@ -16,7 +16,12 @@ from ytexporter.db import (
     Database,
     seconds_until_pt_midnight,
 )
-from ytexporter.uploader import QuotaExceededError, ResumableUploader, UploadPaused
+from ytexporter.uploader import (
+    QuotaExceededError,
+    ResumableUploader,
+    UploadLimitExceededError,
+    UploadPaused,
+)
 
 logger = logging.getLogger("ytexporter.manager")
 
@@ -64,6 +69,7 @@ class UploadManager:
         self._shutdown = threading.Event()
         self._global_paused = False
         self._quota_resume_at: float | None = None
+        self._quota_pause_kind: str | None = None
 
         # Active worker tracking: video_id -> dict(thread, cancel, progress...)
         self._active: dict[int, dict[str, Any]] = {}
@@ -142,6 +148,7 @@ class UploadManager:
         with self._lock:
             self._global_paused = False
             self._quota_resume_at = None
+            self._quota_pause_kind = None
         self._wake.set()
         self._notify()
 
@@ -196,13 +203,16 @@ class UploadManager:
                     }
                 )
             quota_wait = None
+            quota_kind = None
             if self._quota_resume_at is not None:
                 rem = int(self._quota_resume_at - time.time())
                 if rem > 0:
                     quota_wait = rem
+                    quota_kind = self._quota_pause_kind
             return {
                 "global_paused": self._global_paused,
                 "quota_paused_seconds": quota_wait,
+                "quota_pause_kind": quota_kind,
                 "active_count": len(active_list),
                 "total_speed_bps": total_speed,
                 "active": active_list,
@@ -221,10 +231,18 @@ class UploadManager:
                 if self._quota_resume_at is not None:
                     if time.time() < self._quota_resume_at:
                         continue
+                    prev_kind = self._quota_pause_kind
                     self._quota_resume_at = None
-                    self.db.log_event(
-                        "info", "Квота YouTube обновилась по PT — продолжаю очередь."
-                    )
+                    self._quota_pause_kind = None
+                    if prev_kind == "channel_limit":
+                        self.db.log_event(
+                            "info",
+                            "Пауза по 24-часовому лимиту канала истекла — пробую продолжить очередь.",
+                        )
+                    else:
+                        self.db.log_event(
+                            "info", "Квота YouTube обновилась по PT — продолжаю очередь."
+                        )
                 max_workers = self.config_store.get().max_concurrent
                 free_slots = max_workers - len(self._active)
 
@@ -307,10 +325,28 @@ class UploadManager:
         except UploadPaused as paused:
             self.db.mark_paused(vid, bytes_uploaded=paused.bytes_uploaded)
             self.db.log_event("info", f"На паузе: {item['filename']}", video_id=vid)
+        except UploadLimitExceededError as exc:
+            wait_sec = self.db.seconds_until_rolling_upload_slot()
+            hours, rem_m = divmod(wait_sec // 60, 60)
+            wait_human = f"{hours}ч {rem_m}м" if hours else f"{rem_m}м"
+            with self._lock:
+                self._quota_resume_at = time.time() + wait_sec
+                self._quota_pause_kind = "channel_limit"
+            self.db.requeue_from_uploading(
+                vid,
+                message="Ожидание освобождения 24-часового лимита загрузок канала YouTube",
+            )
+            self.db.log_event(
+                "warn",
+                f"Достигнут суточный лимит загрузок канала ({exc}). "
+                f"Это скользящее 24-часовое окно, не полночь PT. Следующая попытка через {wait_human}.",
+                video_id=vid,
+            )
         except QuotaExceededError as exc:
             wait_sec = seconds_until_pt_midnight() + 60
             with self._lock:
                 self._quota_resume_at = time.time() + wait_sec
+                self._quota_pause_kind = "api_quota"
             self.db.requeue_from_uploading(
                 vid, message="Ожидание сброса дневной квоты YouTube (полночь PT)"
             )

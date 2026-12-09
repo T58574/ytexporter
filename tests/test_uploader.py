@@ -6,7 +6,12 @@ import threading
 import httpx
 import pytest
 
-from ytexporter.uploader import QuotaExceededError, ResumableUploader, UploadPaused
+from ytexporter.uploader import (
+    QuotaExceededError,
+    ResumableUploader,
+    UploadLimitExceededError,
+    UploadPaused,
+)
 
 
 def test_chunked_upload_and_resume_from_saved_uri(tmp_path):
@@ -94,5 +99,29 @@ def test_quota_exceeded_raises_specific_error(tmp_path):
         get_token=lambda: "fake-token",
         client_factory=lambda: httpx.Client(transport=httpx.MockTransport(handler)),
     )
-    with pytest.raises(QuotaExceededError):
+    with pytest.raises(QuotaExceededError) as exc_info:
         uploader.upload(video_file, title="Clip")
+    assert not isinstance(exc_info.value, UploadLimitExceededError)
+
+
+@pytest.mark.parametrize("status_code", [400, 403])
+def test_upload_limit_exceeded_raises_channel_limit_error(tmp_path, status_code):
+    video_file = tmp_path / "clip2.mp4"
+    video_file.write_bytes(b"y" * 1024)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {
+            "error": {
+                "code": status_code,
+                "message": "The user has exceeded the number of videos they may upload.",
+                "errors": [{"reason": "uploadLimitExceeded"}],
+            }
+        }
+        return httpx.Response(status_code, content=json.dumps(body).encode("utf-8"))
+
+    uploader = ResumableUploader(
+        get_token=lambda: "fake-token",
+        client_factory=lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    with pytest.raises(UploadLimitExceededError):
+        uploader.upload(video_file, title="Clip 2")

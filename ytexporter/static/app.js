@@ -17,6 +17,8 @@
       quotaExhaustedTitle: "Daily YouTube API quota reached",
       quotaExhaustedDefault: "Queue will resume automatically after quota resets at midnight Pacific Time.",
       quotaResumeIn: (dur) => `Queue will resume automatically in ${dur} (midnight Pacific Time).`,
+      channelLimitTitle: "Daily channel upload limit reached",
+      channelLimitResumeIn: (dur) => `YouTube enforces a rolling 24-hour upload limit on this channel (not midnight PT). Next automatic retry in ${dur}.`,
       tryNow: "Try now",
       folderPlaceholder: "Path to video folder, e.g. D:\\Videos\\Captures",
       chooseFolder: "Choose folder",
@@ -132,6 +134,8 @@
       quotaExhaustedTitle: "Дневная квота YouTube API исчерпана",
       quotaExhaustedDefault: "Очередь автоматически продолжится после сброса квоты в полночь по Pacific Time.",
       quotaResumeIn: (dur) => `Очередь автоматически продолжится через ${dur} (полночь по Pacific Time).`,
+      channelLimitTitle: "Достигнут суточный лимит загрузок канала",
+      channelLimitResumeIn: (dur) => `У канала действует скользящий 24-часовой лимит YouTube (не полночь PT). Следующая автопопытка через ${dur}.`,
       tryNow: "Попробовать сейчас",
       folderPlaceholder: "Путь к папке с записями, например D:\\Videos\\Captures",
       chooseFolder: "Выбрать папку",
@@ -253,6 +257,7 @@
     quotaReset: document.getElementById("quotaReset"),
     secretsBanner: document.getElementById("secretsBanner"),
     quotaBanner: document.getElementById("quotaBanner"),
+    quotaBannerTitle: document.getElementById("quotaBannerTitle"),
     quotaBannerText: document.getElementById("quotaBannerText"),
     resumeQuotaBtn: document.getElementById("resumeQuotaBtn"),
     folderInput: document.getElementById("folderInput"),
@@ -478,7 +483,13 @@
 
     if (live.quota_paused_seconds) {
       els.quotaBanner.classList.remove("hidden");
-      els.quotaBannerText.textContent = t("quotaResumeIn", formatDuration(live.quota_paused_seconds));
+      if (live.quota_pause_kind === "channel_limit") {
+        els.quotaBannerTitle.textContent = t("channelLimitTitle");
+        els.quotaBannerText.textContent = t("channelLimitResumeIn", formatDuration(live.quota_paused_seconds));
+      } else {
+        els.quotaBannerTitle.textContent = t("quotaExhaustedTitle");
+        els.quotaBannerText.textContent = t("quotaResumeIn", formatDuration(live.quota_paused_seconds));
+      }
     } else {
       els.quotaBanner.classList.add("hidden");
     }

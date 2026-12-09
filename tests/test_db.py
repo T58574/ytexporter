@@ -1,6 +1,6 @@
 """Tests for SQLite Database, resumable session state, and PT quota accounting."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from ytexporter.db import (
     STATUS_NEW,
@@ -84,3 +84,27 @@ def test_unqueue_returns_to_paused_if_partial_progress(tmp_path):
     assert db.get_video(row["id"])["status"] == STATUS_QUEUED
     assert db.unqueue_video(row["id"]) is True
     assert db.get_video(row["id"])["status"] == STATUS_PAUSED
+
+
+def test_rolling_upload_slot_wait_calculation(tmp_path):
+    db = Database(tmp_path / "test.db")
+    now = datetime(2026, 12, 9, 12, 0, 0, tzinfo=timezone.utc)
+
+    # No uploads recorded locally -> fallback to 1 hour retry.
+    assert db.seconds_until_rolling_upload_slot(now=now) == 3600
+
+    # Record an upload 10 hours ago -> oldest slot unlocks in 14h + 120s buffer.
+    row = db.upsert_scanned_file("/v/r1.mp4", "r1.mp4", "r1", 100, 1.0)
+    db.mark_uploaded(row["id"], "yt_r1", 100)
+    import sqlite3
+
+    ten_hours_ago = (now - timedelta(hours=10)).isoformat()
+    with sqlite3.connect(db.db_path) as conn:
+        conn.execute(
+            "UPDATE videos SET uploaded_at = ? WHERE id = ?",
+            (ten_hours_ago, row["id"]),
+        )
+        conn.commit()
+
+    wait = db.seconds_until_rolling_upload_slot(now=now)
+    assert wait == 14 * 3600 + 120
